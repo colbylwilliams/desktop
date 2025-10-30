@@ -14,7 +14,8 @@ export class GitStoreCache {
       repository: Repository,
       gitStore: GitStore
     ) => void,
-    private readonly onDidError: (error: Error) => void
+    private readonly onDidError: (error: Error) => void,
+    private readonly getRecentBranchesLimit?: () => number
   ) {}
 
   public remove(repository: Repository) {
@@ -26,7 +27,12 @@ export class GitStoreCache {
   public get(repository: Repository): GitStore {
     let gitStore = this.gitStores.get(repository.hash)
     if (gitStore === undefined) {
-      gitStore = new GitStore(repository, this.shell, this.statsStore)
+      gitStore = new GitStore(
+        repository,
+        this.shell,
+        this.statsStore,
+        this.getRecentBranchesLimit
+      )
       gitStore.onDidUpdate(() => this.onGitStoreUpdated(repository, gitStore!))
       gitStore.onDidError(error => this.onDidError(error))
 

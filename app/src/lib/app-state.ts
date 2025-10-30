@@ -300,6 +300,12 @@ export interface IAppState {
   readonly selectedTabSize: number
 
   /**
+   * The maximum number of recent branches to display in the UI.
+   * This value is configurable by the user in preferences.
+   */
+  readonly recentBranchesLimit: number
+
+  /**
    * A map keyed on a user account (GitHub.com or GitHub Enterprise)
    * containing an object with repositories that the authenticated
    * user has explicit permission (:read, :write, or :admin) to access

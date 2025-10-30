@@ -2503,6 +2503,13 @@ export class Dispatcher {
   }
 
   /**
+   * Set the maximum number of recent branches to display
+   */
+  public setRecentBranchesLimit(limit: number) {
+    return this.appStore._setRecentBranchesLimit(limit)
+  }
+
+  /**
    * Increments either the `repoWithIndicatorClicked` or
    * the `repoWithoutIndicatorClicked` metric
    */

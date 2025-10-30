@@ -106,7 +106,10 @@ const CommitBatchSize = 100
 
 const LoadingHistoryRequestKey = 'history'
 
-/** The max number of recent branches to find. */
+/**
+ * The default max number of recent branches to find.
+ * This value is used as a fallback when the user preference is not available.
+ */
 const RecentBranchesLimit = 5
 
 /** The store for a repository's git data. */
@@ -158,14 +161,33 @@ export class GitStore extends BaseStore {
 
   private _stashEntryCount = 0
 
+  /**
+   * Creates a new GitStore instance for managing a repository's git data.
+   *
+   * @param repository - The repository to manage
+   * @param shell - The application shell for UI operations
+   * @param statsStore - The store for tracking statistics
+   * @param getRecentBranchesLimit - Optional callback that returns the maximum number of
+   *                                  recent branches to display. If not provided, the default
+   *                                  value from RecentBranchesLimit constant is used.
+   */
   public constructor(
     private readonly repository: Repository,
     private readonly shell: IAppShell,
-    private readonly statsStore: IStatsStore
+    private readonly statsStore: IStatsStore,
+    private readonly getRecentBranchesLimit?: () => number
   ) {
     super()
 
     this._tagsToPush = getTagsToPush(repository)
+  }
+
+  /**
+   * Gets the maximum number of recent branches to display.
+   * Returns the user's preference if available, otherwise falls back to the default.
+   */
+  private getRecentBranchesLimitValue(): number {
+    return this.getRecentBranchesLimit?.() ?? RecentBranchesLimit
   }
 
   /**
@@ -384,13 +406,14 @@ export class GitStore extends BaseStore {
 
   /** Load all the branches. */
   public async loadBranches() {
+    const limit = this.getRecentBranchesLimitValue()
     const [localAndRemoteBranches, recentBranchNames] = await Promise.all([
       this.performFailableOperation(() => getBranches(this.repository)) || [],
       this.performFailableOperation(() =>
         // Chances are that the recent branches list will contain the default
         // branch which we filter out in refreshRecentBranches. So grab one
         // more than we need to account for that.
-        getRecentBranches(this.repository, RecentBranchesLimit + 1)
+        getRecentBranches(this.repository, limit + 1)
       ),
     ])
 
@@ -540,6 +563,7 @@ export class GitStore extends BaseStore {
       }
     }
 
+    const limit = this.getRecentBranchesLimitValue()
     const recentBranches = new Array<Branch>()
     for (const name of recentBranchNames) {
       // The default branch already has its own section in the branch
@@ -556,7 +580,7 @@ export class GitStore extends BaseStore {
 
       recentBranches.push(branch)
 
-      if (recentBranches.length >= RecentBranchesLimit) {
+      if (recentBranches.length >= limit) {
         break
       }
     }

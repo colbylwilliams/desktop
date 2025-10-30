@@ -404,6 +404,14 @@ const confirmCommitMessageOverrideKey: string = 'confirmCommitMessageOverride'
 
 const uncommittedChangesStrategyKey = 'uncommittedChangesStrategyKind'
 
+/** The default number of recent branches to display */
+export const recentBranchesLimitDefault = 5
+/** The maximum number of recent branches that can be displayed */
+export const recentBranchesLimitMax = 20
+/** The minimum number of recent branches that can be displayed */
+export const recentBranchesLimitMin = 1
+const recentBranchesLimitKey: string = 'recentBranchesLimit'
+
 const externalEditorKey: string = 'externalEditor'
 
 const imageDiffTypeDefault = ImageDiffType.TwoUp
@@ -556,6 +564,9 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
   private uncommittedChangesStrategy = defaultUncommittedChangesStrategy
 
+  /** The maximum number of recent branches to display in the UI */
+  private recentBranchesLimit: number = recentBranchesLimitDefault
+
   private selectedExternalEditor: string | null = null
 
   private resolvedExternalEditor: string | null = null
@@ -654,7 +665,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
       shell,
       this.statsStore,
       (repo, store) => this.onGitStoreUpdated(repo, store),
-      error => this.emitError(error)
+      error => this.emitError(error),
+      () => this.recentBranchesLimit
     )
 
     window.addEventListener('resize', () => {
@@ -1094,6 +1106,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       selectedTheme: this.selectedTheme,
       currentTheme: this.currentTheme,
       selectedTabSize: this.selectedTabSize,
+      recentBranchesLimit: this.recentBranchesLimit,
       apiRepositories: this.apiRepositoriesStore.getState(),
       useWindowsOpenSSH: this.useWindowsOpenSSH,
       showCommitLengthWarning: this.showCommitLengthWarning,
@@ -2268,6 +2281,11 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.uncommittedChangesStrategy =
       getEnum(uncommittedChangesStrategyKey, UncommittedChangesStrategy) ??
       defaultUncommittedChangesStrategy
+
+    this.recentBranchesLimit = getNumber(
+      recentBranchesLimitKey,
+      recentBranchesLimitDefault
+    )
 
     this.updateSelectedExternalEditor(
       await this.lookupSelectedExternalEditor()
@@ -6943,6 +6961,31 @@ export class AppStore extends TypedBaseStore<IAppState> {
     if (!isNaN(tabSize)) {
       this.selectedTabSize = tabSize
       setNumber(tabSizeKey, tabSize)
+      this.emitUpdate()
+    }
+
+    return Promise.resolve()
+  }
+
+  /**
+   * Set the maximum number of recent branches to display.
+   *
+   * This preference controls how many branches are shown in the "Recent branches" list
+   * within the branch selection UI. The value is validated and clamped to be within
+   * the allowed range (1-20). Non-integer values are rounded down.
+   *
+   * @param limit - The desired maximum number of recent branches (will be clamped to 1-20)
+   */
+  public _setRecentBranchesLimit(limit: number) {
+    // Validate that the limit is within the allowed range
+    const clampedLimit = Math.max(
+      recentBranchesLimitMin,
+      Math.min(recentBranchesLimitMax, Math.floor(limit))
+    )
+
+    if (!isNaN(clampedLimit)) {
+      this.recentBranchesLimit = clampedLimit
+      setNumber(recentBranchesLimitKey, clampedLimit)
       this.emitUpdate()
     }
 

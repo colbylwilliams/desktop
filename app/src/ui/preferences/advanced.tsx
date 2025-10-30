@@ -4,22 +4,32 @@ import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import { LinkButton } from '../lib/link-button'
 import { SamplesURL } from '../../lib/stats'
 import { isWindowsOpenSSHAvailable } from '../../lib/ssh/ssh'
+import { TextBox } from '../lib/text-box'
+import {
+  recentBranchesLimitDefault,
+  recentBranchesLimitMax,
+  recentBranchesLimitMin,
+} from '../../lib/stores/app-store'
 
 interface IAdvancedPreferencesProps {
   readonly useWindowsOpenSSH: boolean
   readonly optOutOfUsageTracking: boolean
   readonly useExternalCredentialHelper: boolean
   readonly repositoryIndicatorsEnabled: boolean
+  readonly recentBranchesLimit: number
   readonly onUseWindowsOpenSSHChanged: (checked: boolean) => void
   readonly onOptOutofReportingChanged: (checked: boolean) => void
   readonly onUseExternalCredentialHelperChanged: (checked: boolean) => void
   readonly onRepositoryIndicatorsEnabledChanged: (enabled: boolean) => void
+  readonly onRecentBranchesLimitChanged: (limit: number) => void
 }
 
 interface IAdvancedPreferencesState {
   readonly optOutOfUsageTracking: boolean
   readonly canUseWindowsSSH: boolean
   readonly useExternalCredentialHelper: boolean
+  readonly recentBranchesLimit: string
+  readonly recentBranchesLimitError: string | null
 }
 
 export class Advanced extends React.Component<
@@ -33,6 +43,8 @@ export class Advanced extends React.Component<
       optOutOfUsageTracking: this.props.optOutOfUsageTracking,
       canUseWindowsSSH: false,
       useExternalCredentialHelper: this.props.useExternalCredentialHelper,
+      recentBranchesLimit: this.props.recentBranchesLimit.toString(),
+      recentBranchesLimitError: null,
     }
   }
 
@@ -74,6 +86,42 @@ export class Advanced extends React.Component<
     this.props.onUseWindowsOpenSSHChanged(event.currentTarget.checked)
   }
 
+  private onRecentBranchesLimitChanged = (value: string) => {
+    // Allow empty string during editing
+    if (value === '') {
+      this.setState({
+        recentBranchesLimit: value,
+        recentBranchesLimitError: null,
+      })
+      return
+    }
+
+    const limit = parseInt(value, 10)
+
+    if (isNaN(limit)) {
+      this.setState({
+        recentBranchesLimit: value,
+        recentBranchesLimitError: 'Please enter a valid number',
+      })
+      return
+    }
+
+    if (limit < recentBranchesLimitMin || limit > recentBranchesLimitMax) {
+      this.setState({
+        recentBranchesLimit: value,
+        recentBranchesLimitError: `Value must be between ${recentBranchesLimitMin} and ${recentBranchesLimitMax}`,
+      })
+      return
+    }
+
+    // Valid value
+    this.setState({
+      recentBranchesLimit: value,
+      recentBranchesLimitError: null,
+    })
+    this.props.onRecentBranchesLimitChanged(limit)
+  }
+
   private reportDesktopUsageLabel() {
     return (
       <span>
@@ -111,6 +159,31 @@ export class Advanced extends React.Component<
               Turning this off will not stop the periodic fetching of your
               currently selected repository, but may improve overall app
               performance for users with many repositories.
+            </p>
+          </div>
+        </div>
+        <div className="advanced-section">
+          <h2>Branches</h2>
+          <TextBox
+            label="Number of recent branches to display"
+            value={this.state.recentBranchesLimit}
+            onValueChanged={this.onRecentBranchesLimitChanged}
+            ariaDescribedBy="recent-branches-limit-description"
+          />
+          {this.state.recentBranchesLimitError && (
+            <div className="git-settings-description setting-hint-warning">
+              {this.state.recentBranchesLimitError}
+            </div>
+          )}
+          <div
+            id="recent-branches-limit-description"
+            className="git-settings-description"
+          >
+            <p>
+              Set the maximum number of recent branches to display in branch
+              lists (between {recentBranchesLimitMin} and{' '}
+              {recentBranchesLimitMax}). Default is {recentBranchesLimitDefault}
+              .
             </p>
           </div>
         </div>
