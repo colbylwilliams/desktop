@@ -2471,6 +2471,13 @@ export class Dispatcher {
   }
 
   /**
+   * Sets the maximum number of recent branches to display
+   */
+  public setRecentBranchesLimit(value: number) {
+    return this.appStore._setRecentBranchesLimit(value)
+  }
+
+  /**
    * Converts a local repository to use the given fork
    * as its default remote and associated `GitHubRepository`.
    */

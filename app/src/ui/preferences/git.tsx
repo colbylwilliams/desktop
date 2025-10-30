@@ -5,11 +5,14 @@ import { Ref } from '../lib/ref'
 import { LinkButton } from '../lib/link-button'
 import { Account } from '../../models/account'
 import { GitConfigUserForm } from '../lib/git-config-user-form'
+import { Row } from '../lib/row'
+import { TextBox } from '../lib/text-box'
 
 interface IGitProps {
   readonly name: string
   readonly email: string
   readonly defaultBranch: string
+  readonly recentBranchesLimit: number
   readonly isLoadingGitConfig: boolean
 
   readonly accounts: ReadonlyArray<Account>
@@ -17,6 +20,7 @@ interface IGitProps {
   readonly onNameChanged: (name: string) => void
   readonly onEmailChanged: (email: string) => void
   readonly onDefaultBranchChanged: (defaultBranch: string) => void
+  readonly onRecentBranchesLimitChanged: (limit: number) => void
 
   readonly onEditGlobalGitConfig: () => void
 }
@@ -27,6 +31,7 @@ export class Git extends React.Component<IGitProps> {
       <DialogContent>
         {this.renderGitConfigAuthorInfo()}
         {this.renderDefaultBranchSetting()}
+        {this.renderRecentBranchesLimitSetting()}
       </DialogContent>
     )
   }
@@ -74,5 +79,40 @@ export class Git extends React.Component<IGitProps> {
         </p>
       </div>
     )
+  }
+
+  private renderRecentBranchesLimitSetting() {
+    return (
+      <div className="recent-branches-limit-component">
+        <h2 id="recent-branches-limit-heading">
+          Number of recent branches to display
+        </h2>
+
+        <Row>
+          <TextBox
+            type="text"
+            value={this.props.recentBranchesLimit.toString()}
+            onValueChanged={this.onRecentBranchesLimitChanged}
+            ariaLabelledBy="recent-branches-limit-heading"
+            ariaDescribedBy="recent-branches-limit-description"
+          />
+        </Row>
+
+        <p
+          id="recent-branches-limit-description"
+          className="git-settings-description"
+        >
+          Set the maximum number of recent branches to show in the branch list
+          (1-20). This helps keep your branch list organized.
+        </p>
+      </div>
+    )
+  }
+
+  private onRecentBranchesLimitChanged = (value: string) => {
+    const numValue = parseInt(value, 10)
+    if (!isNaN(numValue) && numValue >= 1 && numValue <= 20) {
+      this.props.onRecentBranchesLimitChanged(numValue)
+    }
   }
 }

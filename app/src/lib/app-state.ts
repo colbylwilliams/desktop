@@ -242,6 +242,9 @@ export interface IAppState {
   /** How the app should handle uncommitted changes when switching branches */
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
 
+  /** The maximum number of recent branches to display */
+  readonly recentBranchesLimit: number
+
   /** The external editor to use when opening repositories */
   readonly selectedExternalEditor: string | null
 

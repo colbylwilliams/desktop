@@ -1583,6 +1583,7 @@ export class App extends React.Component<IAppProps, IAppState> {
               this.state.askForConfirmationOnCommitMessageOverride
             }
             uncommittedChangesStrategy={this.state.uncommittedChangesStrategy}
+            recentBranchesLimit={this.state.recentBranchesLimit}
             selectedExternalEditor={this.state.selectedExternalEditor}
             useWindowsOpenSSH={this.state.useWindowsOpenSSH}
             showCommitLengthWarning={this.state.showCommitLengthWarning}

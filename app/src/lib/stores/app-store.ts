@@ -404,6 +404,10 @@ const confirmCommitMessageOverrideKey: string = 'confirmCommitMessageOverride'
 
 const uncommittedChangesStrategyKey = 'uncommittedChangesStrategyKind'
 
+const recentBranchesLimitDefault = 5
+const recentBranchesLimitKey: string = 'recentBranchesLimit'
+const MaxRecentBranchesLimit = 20
+
 const externalEditorKey: string = 'externalEditor'
 
 const imageDiffTypeDefault = ImageDiffType.TwoUp
@@ -555,6 +559,8 @@ export class AppStore extends TypedBaseStore<IAppState> {
   private showSideBySideDiff: boolean = ShowSideBySideDiffDefault
 
   private uncommittedChangesStrategy = defaultUncommittedChangesStrategy
+
+  private recentBranchesLimit: number = recentBranchesLimitDefault
 
   private selectedExternalEditor: string | null = null
 
@@ -1080,6 +1086,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
       askForConfirmationOnCommitMessageOverride:
         this.confirmCommitMessageOverride,
       uncommittedChangesStrategy: this.uncommittedChangesStrategy,
+      recentBranchesLimit: this.recentBranchesLimit,
       selectedExternalEditor: this.selectedExternalEditor,
       imageDiffType: this.imageDiffType,
       hideWhitespaceInChangesDiff: this.hideWhitespaceInChangesDiff,
@@ -2268,6 +2275,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
     this.uncommittedChangesStrategy =
       getEnum(uncommittedChangesStrategyKey, UncommittedChangesStrategy) ??
       defaultUncommittedChangesStrategy
+
+    const storedRecentBranchesLimit = getNumber(
+      recentBranchesLimitKey,
+      recentBranchesLimitDefault
+    )
+    // Ensure the value is within the allowed range
+    this.recentBranchesLimit = Math.min(
+      Math.max(storedRecentBranchesLimit, 1),
+      MaxRecentBranchesLimit
+    )
 
     this.updateSelectedExternalEditor(
       await this.lookupSelectedExternalEditor()
@@ -3582,7 +3599,7 @@ export class AppStore extends TypedBaseStore<IAppState> {
 
     // loadBranches needs the default remote to determine the default branch
     await gitStore.loadRemotes()
-    await gitStore.loadBranches()
+    await gitStore.loadBranches(this.recentBranchesLimit)
 
     const section = state.selectedSection
     let refreshSectionPromise: Promise<void>
@@ -6016,6 +6033,17 @@ export class AppStore extends TypedBaseStore<IAppState> {
     localStorage.setItem(uncommittedChangesStrategyKey, value)
 
     this.emitUpdate()
+    return Promise.resolve()
+  }
+
+  public _setRecentBranchesLimit(value: number): Promise<void> {
+    // Ensure the value is within the allowed range
+    const clampedValue = Math.min(Math.max(value, 1), MaxRecentBranchesLimit)
+    this.recentBranchesLimit = clampedValue
+    setNumber(recentBranchesLimitKey, clampedValue)
+
+    this.emitUpdate()
+
     return Promise.resolve()
   }
 

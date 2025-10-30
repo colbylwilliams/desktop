@@ -120,6 +120,22 @@
     }
   }
 
+  .recent-branches-limit-component {
+    margin-top: var(--spacing-double);
+
+    .row {
+      margin-top: var(--spacing);
+
+      input[type='text'] {
+        max-width: 100px;
+      }
+    }
+
+    #recent-branches-limit-description {
+      margin-top: var(--spacing);
+    }
+  }
+
   .git-settings-description {
     margin-top: var(--spacing-double);
     font-size: var(--font-size-sm);

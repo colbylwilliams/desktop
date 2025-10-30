@@ -106,8 +106,8 @@ const CommitBatchSize = 100
 
 const LoadingHistoryRequestKey = 'history'
 
-/** The max number of recent branches to find. */
-const RecentBranchesLimit = 5
+/** The default max number of recent branches to find. */
+const DefaultRecentBranchesLimit = 5
 
 /** The store for a repository's git data. */
 export class GitStore extends BaseStore {
@@ -383,14 +383,14 @@ export class GitStore extends BaseStore {
   }
 
   /** Load all the branches. */
-  public async loadBranches() {
+  public async loadBranches(recentBranchesLimit: number = DefaultRecentBranchesLimit) {
     const [localAndRemoteBranches, recentBranchNames] = await Promise.all([
       this.performFailableOperation(() => getBranches(this.repository)) || [],
       this.performFailableOperation(() =>
         // Chances are that the recent branches list will contain the default
         // branch which we filter out in refreshRecentBranches. So grab one
         // more than we need to account for that.
-        getRecentBranches(this.repository, RecentBranchesLimit + 1)
+        getRecentBranches(this.repository, recentBranchesLimit + 1)
       ),
     ])
 
@@ -402,7 +402,7 @@ export class GitStore extends BaseStore {
 
     // refreshRecentBranches is dependent on having a default branch
     await this.refreshDefaultBranch()
-    this.refreshRecentBranches(recentBranchNames)
+    this.refreshRecentBranches(recentBranchNames, recentBranchesLimit)
 
     await this.checkPullWithRebase()
 
@@ -523,7 +523,8 @@ export class GitStore extends BaseStore {
   }
 
   private refreshRecentBranches(
-    recentBranchNames: ReadonlyArray<string> | undefined
+    recentBranchNames: ReadonlyArray<string> | undefined,
+    limit: number
   ) {
     if (!recentBranchNames || !recentBranchNames.length) {
       this._recentBranches = []
@@ -556,7 +557,7 @@ export class GitStore extends BaseStore {
 
       recentBranches.push(branch)
 
-      if (recentBranches.length >= RecentBranchesLimit) {
+      if (recentBranches.length >= limit) {
         break
       }
     }

@@ -69,6 +69,7 @@ interface IPreferencesProps {
   readonly askForConfirmationOnCommitFilteredChanges: boolean
   readonly confirmCommitMessageOverride: boolean
   readonly uncommittedChangesStrategy: UncommittedChangesStrategy
+  readonly recentBranchesLimit: number
   readonly selectedExternalEditor: string | null
   readonly selectedShell: Shell
   readonly selectedTheme: ApplicationTheme
@@ -88,6 +89,7 @@ interface IPreferencesState {
   readonly committerName: string
   readonly committerEmail: string
   readonly defaultBranch: string
+  readonly recentBranchesLimit: number
   readonly initialCommitterName: string | null
   readonly initialCommitterEmail: string | null
   readonly initialDefaultBranch: string | null
@@ -159,6 +161,7 @@ export class Preferences extends React.Component<
       committerName: '',
       committerEmail: '',
       defaultBranch: '',
+      recentBranchesLimit: this.props.recentBranchesLimit,
       initialCommitterName: null,
       initialCommitterEmail: null,
       initialDefaultBranch: null,
@@ -443,9 +446,11 @@ export class Preferences extends React.Component<
               email={this.state.committerEmail}
               accounts={this.props.accounts}
               defaultBranch={this.state.defaultBranch}
+              recentBranchesLimit={this.state.recentBranchesLimit}
               onNameChanged={this.onCommitterNameChanged}
               onEmailChanged={this.onCommitterEmailChanged}
               onDefaultBranchChanged={this.onDefaultBranchChanged}
+              onRecentBranchesLimitChanged={this.onRecentBranchesLimitChanged}
               isLoadingGitConfig={this.state.isLoadingGitConfig}
               onEditGlobalGitConfig={this.props.onEditGlobalGitConfig}
             />
@@ -657,6 +662,10 @@ export class Preferences extends React.Component<
     this.setState({ defaultBranch })
   }
 
+  private onRecentBranchesLimitChanged = (recentBranchesLimit: number) => {
+    this.setState({ recentBranchesLimit })
+  }
+
   private onSelectedEditorChanged = (editor: string) => {
     this.setState({ selectedExternalEditor: editor })
   }
@@ -742,6 +751,12 @@ export class Preferences extends React.Component<
         this.state.defaultBranch !== this.state.initialDefaultBranch
       ) {
         await setDefaultBranch(this.state.defaultBranch)
+      }
+
+      if (
+        this.props.recentBranchesLimit !== this.state.recentBranchesLimit
+      ) {
+        await dispatcher.setRecentBranchesLimit(this.state.recentBranchesLimit)
       }
 
       if (
